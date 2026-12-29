@@ -125,7 +125,7 @@ def main():
     seen = set(load(DB, []))
     data = load(HUNTS, {"hunts": []})
     checked = 0
-    for job in [*github(), *reddit()]:
+    for job in [*github()]:
         uid = hashlib.sha1(job["url"].encode()).hexdigest()[:12]
         if uid in seen:
             continue
@@ -157,7 +157,7 @@ def main():
         except Exception as e:
             print("Skipped:", job["url"], e)
             seen.add(uid)
-    data["hunts"] = data["hunts"][:100]
+    data["hunts"] = data["hunts"][:100] ; print("checked", checked, "saved", len(data["hunts"]))
     data["updated"] = int(time.time())
     HUNTS.parent.mkdir(parents=True, exist_ok=True)
     HUNTS.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
