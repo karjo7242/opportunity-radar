@@ -6,17 +6,19 @@ This application deliberately does not submit applications, contact clients, or 
 from __future__ import annotations
 
 import hashlib
+import io
 import hmac
 import json
 import os
 import sqlite3
 import threading
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -144,6 +146,18 @@ def make_work(opportunity: dict[str, Any]) -> dict[str, Any]:
                 "note":"No deliverable is represented as complete until a human verifies it."}}
 
 
+def artifact_zip(artifacts: dict[str, Any]) -> bytes:
+    """Build a safe in-memory ZIP from generated text artifacts."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for raw_name, raw_content in artifacts.items():
+            name = Path(str(raw_name)).name
+            if not name or name in (".", ".."):
+                continue
+            archive.writestr(name, str(raw_content))
+    return buffer.getvalue()
+
+
 def run_hunt() -> None:
     with _lock:
         if _hunt_state["running"]: return
@@ -180,14 +194,15 @@ def summary() -> dict[str, Any]:
 
 @app.get("/api/opportunities", dependencies=[Depends(require_admin)])
 def opportunities(q: str = "", category: str = "", status: str = "",
-                  limit: int = Query(100, ge=1, le=500)) -> list[dict[str, Any]]:
+                  limit: int = Query(100, ge=1, le=500),
+                  offset: int = Query(0, ge=0, le=1000000)) -> list[dict[str, Any]]:
     clauses, args = [], []
     if q: clauses.append("(title LIKE ? OR summary LIKE ?)"); args += [f"%{q}%",f"%{q}%"]
     if category: clauses.append("category=?"); args.append(category)
     if status: clauses.append("status=?"); args.append(status)
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
     with connect() as db:
-        rows = db.execute("SELECT * FROM opportunities"+where+" ORDER BY score DESC,created_at DESC LIMIT ?",(*args,limit)).fetchall()
+        rows = db.execute("SELECT * FROM opportunities"+where+" ORDER BY score DESC,created_at DESC LIMIT ? OFFSET ?",(*args,limit,offset)).fetchall()
     return [row_dict(r) for r in rows]
 
 
@@ -221,6 +236,32 @@ def work_items(approval_status: str = "") -> list[dict[str, Any]]:
         rows = db.execute("SELECT * FROM work_items WHERE (?='' OR approval_status=?) ORDER BY created_at DESC",
                           (approval_status,approval_status)).fetchall()
     return [row_dict(r) for r in rows]
+
+
+@app.get("/api/work/{work_id}", dependencies=[Depends(require_admin)])
+def work_detail(work_id: str) -> dict[str, Any]:
+    with connect() as db:
+        row = db.execute("SELECT * FROM work_items WHERE id=?", (work_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Work item not found.")
+    return row_dict(row)
+
+
+@app.get("/api/work/{work_id}/artifacts.zip", dependencies=[Depends(require_admin)])
+def download_artifacts(work_id: str) -> StreamingResponse:
+    with connect() as db:
+        row = db.execute("SELECT artifacts_json FROM work_items WHERE id=?", (work_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Work item not found.")
+    try:
+        artifacts = json.loads(row["artifacts_json"])
+    except (TypeError, ValueError):
+        artifacts = {}
+    if not isinstance(artifacts, dict) or not artifacts:
+        raise HTTPException(404, "No artifacts available.")
+    payload = artifact_zip(artifacts)
+    return StreamingResponse(io.BytesIO(payload), media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="radar-work-{work_id}.zip"'})
 
 
 @app.post("/api/work/{work_id}/approval", dependencies=[Depends(require_admin)])
