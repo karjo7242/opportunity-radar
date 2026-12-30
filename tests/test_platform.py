@@ -1,7 +1,7 @@
+import io
 import os
-import tempfile
 import unittest
-from pathlib import Path
+import zipfile
 
 os.environ.setdefault("RADAR_ADMIN_TOKEN", "test-secret")
 import app.platform as platform
@@ -14,12 +14,35 @@ class PlatformTests(unittest.TestCase):
         self.assertIn("unknowns", result)
 
     def test_work_draft_has_review_only_qa(self):
-        result = platform.make_work({"title":"Sample task","summary":"Build a small demo","analysis":{}})
+        result = platform.make_work({
+            "title": "Sample task",
+            "summary": "Build a small demo",
+            "analysis": {},
+        })
         self.assertEqual(result["qa"]["status"], "needs_review")
-        self.assertTrue(result["artifacts"])
+        self.assertIn("README.md", result["artifacts"])
+        self.assertIn("acceptance-checklist.md", result["artifacts"])
 
-    def test_approval_decisions_are_internal_states(self):
-        self.assertIn("approved_for_internal_use", ("approved_for_internal_use","rejected"))
+    def test_artifact_zip_contains_expected_text_files(self):
+        payload = platform.artifact_zip({
+            "README.md": "# Draft",
+            "checklist.md": "- [ ] Review",
+        })
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            self.assertEqual(set(archive.namelist()), {"README.md", "checklist.md"})
+            self.assertEqual(archive.read("README.md").decode(), "# Draft")
+
+    def test_artifact_zip_uses_only_safe_file_names(self):
+        payload = platform.artifact_zip({"../../outside.txt": "safe content"})
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            self.assertEqual(archive.namelist(), ["outside.txt"])
+
+    def test_admin_token_is_required(self):
+        platform.require_admin("Bearer test-secret")
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as caught:
+            platform.require_admin("Bearer incorrect")
+        self.assertEqual(caught.exception.status_code, 401)
 
 
 if __name__ == "__main__":
