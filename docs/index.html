@@ -12,7 +12,7 @@ pre{direction:ltr;text-align:left;overflow:auto;max-height:300px;background:#000
 <script>
 const el=(t,x,p)=>{const e=document.createElement(t);e.textContent=x??'';p.append(e);return e};
 async function load(){
- try{const d=await(await fetch('data/hunts.json?t='+Date.now())).json();
+  try{const d=await(await fetch('https://raw.githubusercontent.com/karjo7242/opportunity-radar/main/docs/data/hunts.json?t='+Date.now())).json();
   const h=d.hunts,age=d.updated?Math.round((Date.now()/1000-d.updated)/60):null;
   stat.textContent=(age===null?'هنوز اجرا نشده':(age<60?'رادار فعال':'رادار متوقف است، Actions را بررسی کنید')+' | '+age+' دقیقه پیش')+' | ارزش تخمینی آگهی‌ها (نه درآمد): $'+h.reduce((a,x)=>a+x.reward,0);
   list.textContent='';
