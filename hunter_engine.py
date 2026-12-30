@@ -22,7 +22,7 @@ CATEGORIES = {
 }
 SCAM = re.compile(
     r"\b(crypto|cryptocurrency|bitcoin|btc|ethereum|eth|usdt|usdc|wallet connect|"
-    r"seed phrase|private key|pay to apply|application fee|registration fee|upfront fee|"
+    r"seed phrase|private key|connect your wallet|wallet connection|pay to apply|application fee|registration fee|upfront fee|"
     r"deposit first|investment required|guaranteed profit|money mule)\b", re.I)
 RISK = re.compile(r"\b(password|one.time.code|otp|bank login|identity documents|"
                   r"send your ID|pay a fee|buy gift cards)\b", re.I)
