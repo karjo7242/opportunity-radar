@@ -136,8 +136,8 @@ def make_work(opportunity: dict[str, Any]) -> dict[str, Any]:
         str(opportunity.get("analysis",{}).get("plan_fa","")),
         str(opportunity.get("analysis",{}).get("deliverables_fa",""))]).strip()
     artifacts = {
-        "README.md": "# Work draft\\n\\nThis is a review-only project brief.\\n\\n" + brief,
-        "acceptance-checklist.md": "# Acceptance checklist\\n\\n- [ ] Requirements confirmed\\n- [ ] Scope and deadline confirmed\\n- [ ] Deliverable reviewed\\n- [ ] Quality checks passed",
+        "README.md": "# Work draft\n\nThis is a review-only project brief.\n\n" + brief,
+        "acceptance-checklist.md": "# Acceptance checklist\n\n- [ ] Requirements confirmed\n- [ ] Scope and deadline confirmed\n- [ ] Deliverable reviewed\n- [ ] Quality checks passed",
     }
     supplied = opportunity.get("analysis", {}).get("files", {})
     if isinstance(supplied, dict):
