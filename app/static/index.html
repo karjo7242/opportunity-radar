@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شکارچی | Opportunity Radar</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><div><p class="eyebrow">AUTONOMOUS WORKFLOW / HUMAN CHECKPOINT</p><h1>شکارچی</h1><p>مرکز کشف، تحلیل و آماده‌سازی فرصت‌ها</p></div><button id="huntBtn">شروع جستجوی تازه</button></header>
+<main>
+<section id="auth" class="panel"><h2>ورود مدیر</h2><p>کلید مدیریتی که در سرور تنظیم شده وارد کنید.</p><div class="inline"><input id="token" type="password" placeholder="Admin token" autocomplete="off"><button id="saveToken">ورود</button></div><small>کلید را در دستگاه عمومی ذخیره نکنید.</small></section>
+<div id="app" hidden>
+<section class="stats" id="stats"></section>
+<section class="panel"><div class="section-head"><div><h2>فرصت‌ها</h2><p>کشف و امتیازدهی خودکار؛ شرایط نامعلوم نیازمند بررسی است.</p></div><input id="search" placeholder="جستجو در عنوان و خلاصه"></div><div id="opportunities" class="cards"></div></section>
+<section class="panel"><div class="section-head"><div><h2>صف بازبینی انسانی</h2><p>تأیید فقط وضعیت داخلی را تغییر می‌دهد؛ ارسال بیرونی انجام نمی‌شود.</p></div><button id="refresh">تازه‌سازی</button></div><div id="work" class="cards"></div></section>
+</div>
+<div id="notice" role="status"></div>
+</main><footer>شکارچی · نسخه پایه · هیچ درخواست یا پرداختی خودکار انجام نمی‌شود.</footer>
+<script src="/static/app.js"></script></body></html>
