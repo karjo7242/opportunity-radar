@@ -104,6 +104,49 @@ def reddit():
             print("Reddit:", sub, type(e).__name__)
         time.sleep(3)
 
+def remoteok():
+    """Read Remote OK's public JSON feed; preserve attribution and original listing URL."""
+    cache = Path("source_cache_remoteok.json")
+    cached = load(cache, {})
+    now = int(time.time())
+    if cached.get("fetched_at", 0) > now - 4 * 3600:
+        rows = cached.get("jobs", [])
+    else:
+        try:
+            payload = get("https://remoteok.com/api").json()
+            # The first element is a legal notice, not a job.
+            rows = [x for x in payload if isinstance(x, dict) and x.get("id") and x.get("url")]
+            cache.write_text(json.dumps({"fetched_at": now, "jobs": rows}), encoding="utf-8")
+        except Exception as e:
+            print("Remote OK:", type(e).__name__)
+            rows = cached.get("jobs", [])
+    for item in rows:
+        title = item.get("position") or item.get("title") or ""
+        body = item.get("description") or ""
+        tags = " ".join(item.get("tags") or [])
+        yield {
+            "url": item.get("url", ""),
+            "title": title,
+            "text": (body + " " + tags + " " + str(item.get("location") or ""))[:3000],
+            "source": "Remote OK",
+        }
+
+def weworkremotely():
+    """Read the public WWR RSS feed and keep canonical links plus source attribution."""
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    try:
+        root = ET.fromstring(get("https://weworkremotely.com/remote-jobs.rss").content)
+        # RSS 2.0 uses unqualified item/title/link/description elements.
+        for item in root.findall(".//item"):
+            title = item.findtext("title", "")
+            link = item.findtext("link", "")
+            body = item.findtext("description", "")
+            if link:
+                yield {"url": link, "title": title, "text": html.unescape(
+                    re.sub("<[^>]+>", " ", body))[:3000], "source": "We Work Remotely"}
+    except Exception as e:
+        print("We Work Remotely:", type(e).__name__)
+
 def ask(system, job):
     if not (AI_URL and AI_KEY and AI_MODEL):
         return None
@@ -177,7 +220,7 @@ def main():
     seen = set(load(DB, []))
     data = load(HUNTS, {"hunts": []})
     checked = 0
-    candidates = list(github()) + list(reddit())
+    candidates = list(github()) + list(reddit()) + list(remoteok()) + list(weworkremotely())
     for job in candidates:
         if not job.get("url"):
             continue
