@@ -6,6 +6,7 @@ This application deliberately does not submit applications, contact clients, or 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -70,7 +71,7 @@ def require_admin(authorization: str | None = Header(default=None)) -> None:
     if not TOKEN:
         raise HTTPException(503, "Set RADAR_ADMIN_TOKEN before using the API.")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not supplied or not hashlib.sha256(supplied.encode()).digest() == hashlib.sha256(TOKEN.encode()).digest():
+    if not supplied or not hmac.compare_digest(supplied, TOKEN):
         raise HTTPException(401, "Invalid admin token.")
 
 
@@ -240,8 +241,13 @@ def create_work(payload: WorkInput) -> dict[str, Any]:
     draft = make_work({"title":payload.title,"summary":payload.brief,"analysis":{}})
     wid, now = hashlib.sha1((payload.title+str(time.time())).encode()).hexdigest()[:16],int(time.time())
     with connect() as db:
+        oid = "manual-" + wid
+        db.execute("""INSERT INTO opportunities
+          (id,url,source,title,category,score,country_status,summary,analysis_json,created_at,updated_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?)""",(oid,"local://"+oid,"manual",payload.title,"manual",0,
+          "UNKNOWN",payload.brief,"{}",now,now))
         db.execute("""INSERT INTO work_items(id,opportunity_id,title,brief,estimate_json,artifacts_json,qa_json,created_at,updated_at)
-          VALUES(?, 'manual', ?, ?, ?, ?, ?, ?, ?)""",(wid,payload.title,payload.brief,
+          VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)""",(wid,oid,payload.title,payload.brief,
           json.dumps(draft["estimate"]),json.dumps(draft["artifacts"]),json.dumps(draft["qa"]),now,now))
     return {"work_id":wid,"approval_status":"pending"}
 
