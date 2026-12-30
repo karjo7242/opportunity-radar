@@ -23,6 +23,16 @@ class PlatformTests(unittest.TestCase):
         self.assertIn("README.md", result["artifacts"])
         self.assertIn("acceptance-checklist.md", result["artifacts"])
 
+    def test_ai_starter_files_are_imported_as_reviewable_artifacts(self):
+        result = platform.make_work({
+            "title": "Sample task",
+            "summary": "Create a small prototype",
+            "analysis": {"files": {"src/main.py": "print('draft')", "../notes.txt": "review"}},
+        })
+        self.assertIn("main.py", result["artifacts"])
+        self.assertIn("notes.txt", result["artifacts"])
+        self.assertEqual(result["artifacts"]["main.py"], "print('draft')")
+
     def test_artifact_zip_contains_expected_text_files(self):
         payload = platform.artifact_zip({
             "README.md": "# Draft",
