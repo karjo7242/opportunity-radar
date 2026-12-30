@@ -8,7 +8,8 @@ This branch adds a single-operator web control centre around the existing discov
 3. The API imports discovered records into SQLite.
 4. The dashboard searches and sorts opportunities.
 5. A work brief, rough effort band, starter README and acceptance checklist can be generated.
-6. QA state and human approval are tracked.
+6. Work-item details can be retrieved through the authenticated API, and generated text artifacts can be downloaded as a ZIP from the dashboard.
+7. QA state and human approval are tracked.
 
 ## Human checkpoint
 Approval is an internal review status only. The platform does not create accounts, contact clients, submit proposals, make purchases, process payments, or publish deliverables. Country and age eligibility must be checked against the original platform rules by a trusted adult. UNKNOWN is not permission.
@@ -33,5 +34,5 @@ docker run --rm -p 8000:8000 -e RADAR_ADMIN_TOKEN='replace-me' -v radar-data:/sr
 - SQLite is suitable for a personal pilot; PostgreSQL and a worker queue are needed for multi-worker/high-volume deployment.
 - The current hunter engine caps each run and retains a bounded feed. This is not million-scale infrastructure.
 - Estimates are heuristic and low-confidence until task requirements are confirmed.
-- Artifact generation is a starter brief and checklist, not a finished client deliverable.
+- Artifact generation is a starter brief and checklist, not a finished client deliverable. ZIP export packages only these reviewable text artifacts.
 - Configure and test a trusted LLM endpoint separately; never commit API keys.
