@@ -108,7 +108,7 @@ def import_hunts() -> int:
             if not url.startswith(("https://", "http://")): continue
             uid = str(item.get("id") or hashlib.sha1(url.encode()).hexdigest()[:12])
             analysis = {k: item.get(k) for k in ("need_fa", "plan_fa", "deliverables_fa",
-                "questions_fa", "risk_fa", "can_prepare", "proposal_draft")}
+                "questions_fa", "risk_fa", "can_prepare", "proposal_draft", "files")}
             cur = db.execute("""INSERT OR IGNORE INTO opportunities
               (id,url,source,title,category,score,country_status,summary,analysis_json,created_at,updated_at)
               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
@@ -135,15 +135,26 @@ def make_work(opportunity: dict[str, Any]) -> dict[str, Any]:
         str(opportunity.get("analysis",{}).get("need_fa","")),
         str(opportunity.get("analysis",{}).get("plan_fa","")),
         str(opportunity.get("analysis",{}).get("deliverables_fa",""))]).strip()
+    artifacts = {
+        "README.md": "# Work draft\\n\\nThis is a review-only project brief.\\n\\n" + brief,
+        "acceptance-checklist.md": "# Acceptance checklist\\n\\n- [ ] Requirements confirmed\\n- [ ] Scope and deadline confirmed\\n- [ ] Deliverable reviewed\\n- [ ] Quality checks passed",
+    }
+    supplied = opportunity.get("analysis", {}).get("files", {})
+    if isinstance(supplied, dict):
+        for raw_name, content in list(supplied.items())[:30]:
+            if not isinstance(raw_name, str) or not isinstance(content, str):
+                continue
+            name = Path(raw_name).name
+            if name and name not in (".", "..") and len(content) <= 200_000:
+                artifacts[name] = content
     return {"brief": brief or "ابتدا متن آگهی و نیازمندی‌های آن به‌صورت دستی بررسی شود.",
             "estimate": estimate(opportunity["title"], brief),
-            "artifacts": {"README.md": "# Work draft\n\nThis is a review-only project brief.\n\n" + brief,
-                          "acceptance-checklist.md": "# Acceptance checklist\n\n- [ ] Requirements confirmed\n- [ ] Scope and deadline confirmed\n- [ ] Deliverable reviewed\n- [ ] Quality checks passed"},
+            "artifacts": artifacts,
             "qa": {"status": "needs_review", "checks": [
                 {"name":"brief_present","passed":bool(brief)},
                 {"name":"scope_confirmed","passed":False},
                 {"name":"acceptance_criteria_confirmed","passed":False}],
-                "note":"No deliverable is represented as complete until a human verifies it."}}
+                "note":"AI-generated starter files are unverified drafts; no deliverable is complete until a human verifies it."}}
 
 
 def artifact_zip(artifacts: dict[str, Any]) -> bytes:
