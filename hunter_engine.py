@@ -255,7 +255,7 @@ def main():
                 }
                 data["hunts"].insert(0, hunt)
                 message = (
-                    f"فرصت تازه | امتیاز {score:g}/10\n{job['title']}\n"
+                    f"فرصت تازه | امتیاز {score:g}/10\n{job['title']}\nمنبع: {job.get('source', '')}\n"
                     f"دسته: {category}\nوضعیت افغانستان: {plan['country_status']}\n"
                     f"{hunt['summary'][:500]}\nنیاز: {plan['need_fa'][:500]}\n"
                     f"خطر/بررسی: {plan['risk_fa'][:500]}\n{job['url']}\n\n"
