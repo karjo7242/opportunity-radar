@@ -90,7 +90,7 @@ def evaluate(job):
     text = f"{job['title']} {job['text']}".lower()
     skills = set(re.findall(SKILL, text))
     money = re.search(r"\$\s?(\d[\d,]*)", text)
-    return {"score": min(10, 6 + len(skills) + bool(money))
+    return {"score": min(10, 6 + len(skills) + bool(money)),
             "reward_usd": int(money[1].replace(",", "")) if money else 0,
             "summary_fa": "فیلتر ساده (بدون هوش مصنوعی). شرایط پرداخت و KYC را خودتان بررسی کنید. مهارت‌ها: " + ", ".join(skills),
             "proposal": f"Hi, I can help with this task using {', '.join(skills)}. Could you confirm scope, deadline and budget? I accept USDT or other crypto, preferably through milestones or escrow."}
