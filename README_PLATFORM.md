@@ -24,6 +24,26 @@ uvicorn app.platform:app --host 127.0.0.1 --port 8000
 ```
 Open http://127.0.0.1:8000. The dashboard asks for the admin token. Do not expose this service publicly without HTTPS, a secure secret, and a production authentication review.
 
+## Main API routes
+
+All routes except health and the dashboard require an Authorization header:
+Authorization: Bearer YOUR_RADAR_ADMIN_TOKEN
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | /api/health | Service and discovery status |
+| GET | /api/summary | Dashboard counters |
+| GET | /api/opportunities | Search; supports limit and offset |
+| POST | /api/hunt | Start a discovery run |
+| POST | /api/opportunities/{id}/prepare | Create a review-only work item |
+| GET | /api/work | List work items |
+| GET | /api/work/{id} | Read a work item and its artifacts |
+| GET | /api/work/{id}/artifacts.zip | Download its text artifacts |
+| POST | /api/work/{id}/approval | Record an internal review decision |
+| POST | /api/work | Create a manual work item |
+
+Approval never triggers an external application, message, payment, or publication.
+
 ## Container
 ```bash
 docker build -t opportunity-radar .
